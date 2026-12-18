@@ -9,6 +9,10 @@ const {
 
 const {
   createShipment,
+  getCustomerShipments,
+  getManagerShipments,
+  getShipmentById,
+  getShipmentRoute,
   getPendingShipments,
   approveShipment,
   rejectShipment,
@@ -25,6 +29,12 @@ router.post(
   authorize("customer"),
   createShipment
 );
+
+// Customer: View own shipments
+router.get("/mine", protect, authorize("customer"), getCustomerShipments);
+
+// Manager/Admin: View shipments in the current management scope (all records; no tenant scope exists yet).
+router.get("/", protect, authorize("manager", "admin"), getManagerShipments);
 
 // Manager/Admin: View pending shipments
 router.get(
@@ -81,5 +91,9 @@ router.patch(
   authorize("driver"),
   updateShipmentStatus
 );
+
+// Shipment details and route are visible only to its customer, assigned driver, or manager/admin.
+router.get("/:id/route", protect, authorize("customer", "driver", "manager", "admin"), getShipmentRoute);
+router.get("/:id", protect, authorize("customer", "driver", "manager", "admin"), getShipmentById);
 
 module.exports = router;

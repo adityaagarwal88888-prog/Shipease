@@ -23,10 +23,19 @@ const registerUser = async (req, res) => {
       });
     }
 
-    if (password.length < 8) {
+    if (typeof password !== "string" || password.length < 8) {
       return res.status(400).json({
         success: false,
         message: "Password must be at least 8 characters"
+      });
+    }
+
+    // Enforce a minimum complexity: at least one lowercase letter,
+    // one uppercase letter and one digit.
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least one lowercase letter, one uppercase letter and one digit"
       });
     }
 

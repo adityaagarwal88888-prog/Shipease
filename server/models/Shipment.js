@@ -34,9 +34,14 @@ const addressSchema = new mongoose.Schema(
       required: true,
       trim: true
     },
+    locality: { type: String, trim: true, maxlength: 120, default: "" },
     country: {
       type: String,
       default: "India"
+    },
+    coordinates: {
+      latitude: { type: Number, min: -90, max: 90, default: null },
+      longitude: { type: Number, min: -180, max: 180, default: null }
     }
   },
   { _id: false }
@@ -113,6 +118,17 @@ const shipmentSchema = new mongoose.Schema(
       default: "pending"
     },
 
+    statusHistory: [{
+      status: {
+        type: String,
+        enum: ["pending", "approved", "assigned", "picked_up", "in_transit", "out_for_delivery", "delivered", "rejected"],
+        required: true
+      },
+      timestamp: { type: Date, required: true, default: Date.now },
+      updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+      note: { type: String, trim: true, maxlength: 500, default: "" }
+    }],
+
     assignedDriver: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -132,7 +148,8 @@ const shipmentSchema = new mongoose.Schema(
     rejectionReason: {
       type: String,
       default: null,
-      trim: true
+      trim: true,
+      maxlength: 500
     },
 
     specialInstructions: {
@@ -142,9 +159,19 @@ const shipmentSchema = new mongoose.Schema(
     }
   },
   {
-    timestamps: true
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
   }
 );
+
+shipmentSchema.virtual("currentStatus").get(function () {
+  if (this.bookingStatus === "rejected") return "rejected";
+  if (this.shipmentStatus && this.shipmentStatus !== "pending") return this.shipmentStatus;
+  if (this.assignedDriver) return "assigned";
+  if (this.bookingStatus === "approved") return "approved";
+  return this.shipmentStatus || "pending";
+});
 
 // Generate a unique tracking ID before validation
 shipmentSchema.pre("validate", function () {
