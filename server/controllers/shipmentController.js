@@ -178,16 +178,131 @@ const getCustomerShipments = async (req, res) => {
   }
 };
 
+
 const getManagerShipments = async (req, res) => {
   try {
-    const shipments = await Shipment.find()
+    const {
+      search = "",
+      bookingStatus = "",
+      shipmentStatus = "",
+      driverId = "",
+      page = "1",
+      limit = "10"
+    } = req.query;
+
+    const validBookingStatuses = [
+      "pending",
+      "approved",
+      "rejected"
+    ];
+
+    const validShipmentStatuses = [
+      "pending",
+      "picked_up",
+      "in_transit",
+      "out_for_delivery",
+      "delivered",
+      "cancelled",
+      "exception"
+    ];
+
+    if (
+      bookingStatus &&
+      !validBookingStatuses.includes(bookingStatus)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking status."
+      });
+    }
+
+    if (
+      shipmentStatus &&
+      !validShipmentStatuses.includes(shipmentStatus)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid shipment status."
+      });
+    }
+
+    const currentPage = Math.max(1, parseInt(page, 10) || 1);
+    const pageSize = Math.min(
+      50,
+      Math.max(1, parseInt(limit, 10) || 10)
+    );
+
+    const filter = {};
+
+    if (bookingStatus) {
+      filter.bookingStatus = bookingStatus;
+    }
+
+    if (shipmentStatus) {
+      filter.shipmentStatus = shipmentStatus;
+    }
+
+    if (driverId) {
+      if (!/^[0-9a-fA-F]{24}$/.test(driverId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid driver ID."
+        });
+      }
+
+      filter.assignedDriver = driverId;
+    }
+
+    const trimmedSearch = search.trim();
+
+    if (trimmedSearch) {
+      const escapedSearch = trimmedSearch.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      const matchingCustomers = await User.find({
+        role: "customer",
+        name: { $regex: escapedSearch, $options: "i" }
+      }).distinct("_id");
+
+      filter.$or = [
+        {
+          trackingId: {
+            $regex: escapedSearch,
+            $options: "i"
+          }
+        },
+        {
+          customer: { $in: matchingCustomers }
+        }
+      ];
+    }
+
+    const total = await Shipment.countDocuments(filter);
+
+    const shipments = await Shipment.find(filter)
       .populate("customer", "name email phone")
       .populate("assignedDriver", "name email phone")
-      .sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, count: shipments.length, shipments });
+      .sort({ createdAt: -1 })
+      .skip((currentPage - 1) * pageSize)
+      .limit(pageSize);
+
+    return res.status(200).json({
+      success: true,
+      count: shipments.length,
+      total,
+      page: currentPage,
+      pages: Math.ceil(total / pageSize),
+      shipments
+    });
   } catch (error) {
     console.error("Get manager shipments error:", error.message);
-    return res.status(500).json({ success: false, message: "Unable to fetch shipments." });
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch shipments."
+    });
   }
 };
 
