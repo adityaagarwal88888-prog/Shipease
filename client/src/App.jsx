@@ -7,7 +7,7 @@ import Register from "./pages/Register";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import ManagerDashboard from "./pages/ManagerDashboard";
 import DriverDashboard from "./pages/DriverDashboard";
-
+import Analytics from "./pages/Analytics";
 function ProtectedRoute({ children, allowedRoles }) {
   const { user, loading } = useAuth();
 
@@ -86,6 +86,14 @@ function App() {
           </ProtectedRoute>
         }
       />
+      <Route
+  path="/manager/analytics"
+  element={
+    <ProtectedRoute allowedRoles={["manager", "admin"]}>
+      <Analytics />
+    </ProtectedRoute>
+  }
+/>
 
       <Route
         path="/driver"

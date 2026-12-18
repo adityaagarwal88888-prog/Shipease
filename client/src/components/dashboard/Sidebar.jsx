@@ -14,7 +14,10 @@ function Sidebar() {
   const navigation = user?.role === "driver"
     ? [{ label: "Assigned shipments", path: "/driver", icon: "□" }]
     : ["manager", "admin"].includes(user?.role)
-      ? [{ label: "Shipments", path: "/manager", icon: "◫" }]
+      ? [
+    { label: "Shipments", path: "/manager", icon: "◫" },
+    { label: "Analytics", path: "/manager/analytics", icon: "▥" }
+  ]
       : [
         { label: "Overview", path: "/customer", icon: "◫" },
         { label: "My Shipments", path: "/customer/shipments", icon: "□" },

@@ -182,3 +182,160 @@
     border-right-color: var(--border);
   }
 }
+
+
+/* MANAGER ANALYTICS */
+
+.analytics-page {
+  max-width: 1450px;
+}
+
+.analytics-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.analytics-toolbar p {
+  margin-top: 7px;
+  color: #777a82;
+  font-size: 12px;
+}
+
+.analytics-summary {
+  margin-bottom: 22px;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 20px;
+}
+
+.analytics-panel {
+  min-width: 0;
+  margin-top: 0;
+  overflow: hidden;
+}
+
+.analytics-breakdown {
+  display: grid;
+  gap: 24px;
+  padding: 28px 24px;
+}
+
+.analytics-breakdown-row {
+  display: grid;
+  grid-template-columns: 90px 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  color: #555963;
+  font-size: 12px;
+}
+
+.analytics-breakdown-row strong {
+  color: #111;
+  text-align: right;
+  font-size: 12px;
+}
+
+.analytics-track,
+.completion-track,
+.delivery-chart-track {
+  height: 10px;
+  overflow: hidden;
+  background: #eef0f4;
+}
+
+.analytics-fill,
+.completion-fill,
+.delivery-chart-fill {
+  height: 100%;
+  background: #244be8;
+  transition: width 0.4s ease;
+}
+
+.booking-pending {
+  background: #d4a72c;
+}
+
+.booking-approved {
+  background: #244be8;
+}
+
+.booking-rejected {
+  background: #c44b43;
+}
+
+.completion-content {
+  padding: 28px 24px;
+}
+
+.completion-value {
+  color: #244be8;
+  font-size: 58px;
+  font-weight: 800;
+  letter-spacing: -3px;
+  line-height: 1.1;
+}
+
+.completion-content p {
+  max-width: 290px;
+  margin: 12px 0 25px;
+  color: #777a82;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.completion-track {
+  height: 11px;
+}
+
+.delivery-chart {
+  display: grid;
+  gap: 24px;
+  padding: 28px 24px;
+}
+
+.delivery-chart-row {
+  display: grid;
+  grid-template-columns: 125px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 16px;
+}
+
+.delivery-chart-label {
+  color: #555963;
+  font-size: 12px;
+}
+
+.delivery-chart-row strong {
+  color: #111;
+  font-size: 12px;
+  text-align: right;
+}
+
+@media (max-width: 850px) {
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 500px) {
+  .analytics-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .analytics-breakdown-row {
+    grid-template-columns: 75px 25px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .delivery-chart-row {
+    grid-template-columns: 95px minmax(0, 1fr) 25px;
+    gap: 8px;
+  }
+}
