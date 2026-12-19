@@ -1,5 +1,6 @@
 
 import { useAuth } from "../../context/AuthContext";
+import NotificationBell from "../NotificationBell";
 
 function DashboardHeader({ title, description, action }) {
   const { user } = useAuth();
@@ -26,6 +27,8 @@ function DashboardHeader({ title, description, action }) {
             {action}
           </div>
         )}
+
+        <NotificationBell />
 
         <div className="header-greeting">
           <span>WELCOME BACK</span>

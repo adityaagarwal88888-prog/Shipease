@@ -1,7 +1,16 @@
 
 const Shipment = require("../models/Shipment");
 const User = require("../models/User");
+const notificationService = require("../services/notificationService");
 const { geocodeAddress, getDrivingRoute } = require("../services/geocodingService");
+
+const notifyShipmentRecipients = async (action, shipment, ...args) => {
+  try {
+    await notificationService[action](shipment, ...args);
+  } catch (error) {
+    console.error(`Shipment notification failed (${action}) for ${shipment.trackingId || shipment._id}:`, error.message);
+  }
+};
 
 const recordStatus = (shipment, status, user, note = "") => {
   shipment.statusHistory.push({ status, timestamp: new Date(), updatedBy: user?._id || null, note });
@@ -142,6 +151,7 @@ const createShipment = async (req, res) => {
       specialInstructions,
       statusHistory: [{ status: "pending", timestamp: new Date(), updatedBy: req.user._id, note: "Booking created" }],
     });
+    await notifyShipmentRecipients("createShipmentNotification", shipment);
 
     return res.status(201).json({
       success: true,
@@ -385,6 +395,7 @@ const approveShipment = async (req, res) => {
     shipment.bookingStatus = "approved";
     recordStatus(shipment, "approved", req.user, "Booking approved");
     await shipment.save();
+    await notifyShipmentRecipients("createShipmentApprovalNotification", shipment, req.user);
 
     res.status(200).json({
       success: true,
@@ -431,6 +442,7 @@ const rejectShipment = async (req, res) => {
     shipment.rejectionReason = reason.trim();
     recordStatus(shipment, "rejected", req.user, reason.trim());
     await shipment.save();
+    await notifyShipmentRecipients("createShipmentRejectionNotification", shipment, req.user, reason.trim());
 
     res.status(200).json({
       success: true,
@@ -494,12 +506,22 @@ const assignDriver = async (req, res) => {
       });
     }
 
-    if (shipment.assignedDriver) {
+    if (shipment.assignedDriver?.toString().toLowerCase() === driverId.toLowerCase()) {
       return res.status(400).json({
         success: false,
-        message: "A driver is already assigned."
+        message: "This driver is already assigned to the shipment."
       });
     }
+    if (shipment.assignedDriver && shipment.shipmentStatus !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "A driver cannot be reassigned after shipment progress has started."
+      });
+    }
+
+    const previousDriver = shipment.assignedDriver
+      ? await User.findById(shipment.assignedDriver)
+      : null;
 
     const driver = await User.findOne({
       _id: driverId,
@@ -516,14 +538,22 @@ const assignDriver = async (req, res) => {
 
     seedLegacyStatusHistory(shipment);
     shipment.assignedDriver = driver._id;
-    recordStatus(shipment, "assigned", req.user, `Assigned to ${driver.name}`);
+    recordStatus(
+      shipment,
+      "assigned",
+      req.user,
+      previousDriver
+        ? `Reassigned from ${previousDriver.name} to ${driver.name}`
+        : `Assigned to ${driver.name}`
+    );
     await shipment.save();
+    await notifyShipmentRecipients("createShipmentDriverAssignmentNotification", shipment, driver, previousDriver);
 
     await shipment.populate("assignedDriver", "name email phone");
 
     return res.status(200).json({
       success: true,
-      message: "Driver assigned successfully.",
+      message: previousDriver ? "Driver reassigned successfully." : "Driver assigned successfully.",
       shipment
     });
   } catch (error) {
@@ -608,6 +638,12 @@ const updateShipmentStatus = async (req, res) => {
     }
 
     await shipment.save();
+
+    if (status === "delivered") {
+      await notifyShipmentRecipients("createShipmentDeliveredNotification", shipment, req.user);
+    } else {
+      await notifyShipmentRecipients("createShipmentStatusUpdateNotification", shipment, req.user);
+    }
 
     return res.status(200).json({
       success: true,
